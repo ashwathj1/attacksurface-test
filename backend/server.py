@@ -415,7 +415,27 @@ def make_handler(cfg: ScenarioConfig, meta_client: MetadataClient):
                 )
                 return
 
-            if path in ("/actuator/env", "/actuator/heapdump-summary"):
+            if path == "/actuator":
+                if not cfg.is_enabled("VF-HIGH-004"):
+                    self._send_json(404, {"error": "Actuator endpoint disabled"})
+                    return
+                self._send_json(
+                    200,
+                    {
+                        "_links": {
+                            "self": {"href": "/actuator"},
+                            "env": {"href": "/actuator/env"},
+                            "health": {"href": "/actuator/health"},
+                            "beans": {"href": "/actuator/beans"},
+                            "mappings": {"href": "/actuator/mappings"},
+                            "configprops": {"href": "/actuator/configprops"},
+                        }
+                    },
+                    extra_headers={"X-Simulation-Finding": "VF-HIGH-004"},
+                )
+                return
+
+            if path in ("/actuator/env", "/actuator/heapdump-summary", "/actuator/beans", "/actuator/mappings", "/actuator/configprops", "/actuator/health", "/env"):
                 if not cfg.is_enabled("VF-HIGH-004"):
                     self._send_json(404, {"error": "Actuator endpoint disabled"})
                     return

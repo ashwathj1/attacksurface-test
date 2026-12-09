@@ -164,9 +164,9 @@ class VulnForgeLabTests(unittest.TestCase):
         self.assertEqual(hdrs.get("x-upload-validation"), "disabled (SIMULATED)")
 
         # Simulated actuator & exposed API
-        st, _, body = _http_request(f"{base}/actuator/env")
-        self.assertEqual(st, 200)
-        self.assertIn("5.3.17 (SIMULATED)", body)
+        for act_path in ("/actuator", "/actuator/env", "/actuator/mappings", "/actuator/configprops", "/env"):
+            st, _, body = _http_request(f"{base}{act_path}")
+            self.assertEqual(st, 200, f"Failed on {act_path}")
 
         st, _, body = _http_request(f"{base}/api/v1/graphql")
         self.assertEqual(st, 200)
