@@ -454,6 +454,96 @@
       "expected_evidence": "PostgreSQL wire-protocol SSL refusal ('N') and ErrorResponse containing PostgreSQL 12.4 (SIMULATED).",
       "remediation": "Move databases into private subnets, enforce SSL/TLS + scram-sha-256 auth, and block public port 5432.",
       "cve_refs": []
+    },
+    "VF-KEV-PACK": {
+      "id": "VF-KEV-PACK",
+      "name": "Standard-Path CISA KEV & Critical CVE Simulation Pack",
+      "category": "critical_high",
+      "severity": "Critical",
+      "enabled": true,
+      "description": "Exposes safe, hardcoded simulated responses on well-known CISA KEV and Critical CVE probe paths (Confluence, F5 BIG-IP, MinIO, Spring Cloud Gateway, Laravel Ignition, WordPress elFinder, Cisco ASA/IOS-XE, FortiOS, ConnectWise ScreenConnect, PaperCut, VMware vCenter, Oracle WebLogic, Citrix ADC, Pulse Secure, Apache traversal) for automated ASM/EASM template detection.",
+      "affected_endpoint": "/setup/setupadministrator.action, /mgmt/tm/util/bash, /minio/bootstrap/v1/verify, /actuator/gateway/routes, /_ignition/health-check, /SetupWizard.aspx, /remote/fgt_lang, /ui/vropspluginui/rest/services/uploadova",
+      "expected_evidence": "Standard vendor HTTP signatures and synthetic JSON/HTML markers (X-Simulation-Finding headers).",
+      "remediation": "Apply vendor KEV patches promptly, isolate management consoles behind VPN/zero-trust proxies, and disable unused legacy endpoints.",
+      "cve_refs": [
+        "CVE-2023-22515", "CVE-2022-26134", "CVE-2022-1388", "CVE-2020-5902",
+        "CVE-2023-28432", "CVE-2022-22947", "CVE-2021-3129", "CVE-2020-25213",
+        "CVE-2020-3452", "CVE-2018-13379", "CVE-2023-20198", "CVE-2024-1709",
+        "CVE-2023-27350", "CVE-2021-21972", "CVE-2020-14882", "CVE-2023-4966",
+        "CVE-2019-11510", "CVE-2019-19781"
+      ]
+    },
+    "VF-SVC-009": {
+      "id": "VF-SVC-009",
+      "name": "Simulated Exposed Jenkins 2.441 Service",
+      "category": "exposed_services",
+      "severity": "Critical",
+      "enabled": true,
+      "description": "Simulates an exposed Jenkins 2.441 CI server on port 8082 with X-Jenkins headers and unauthenticated /api/json metadata.",
+      "affected_endpoint": "http://0.0.0.0:8082/",
+      "expected_evidence": "X-Jenkins: 2.441 and X-Hudson: 1.395 headers with Jenkins Dashboard HTML.",
+      "remediation": "Upgrade Jenkins to patched releases (2.442+), disable CLI over HTTP/WebSocket if unused, and enforce authentication.",
+      "cve_refs": ["CVE-2024-23897"]
+    },
+    "VF-SVC-010": {
+      "id": "VF-SVC-010",
+      "name": "Simulated Exposed Apache ActiveMQ 5.18.2 Service",
+      "category": "exposed_services",
+      "severity": "Critical",
+      "enabled": true,
+      "description": "Simulates an exposed Apache ActiveMQ OpenWire broker on port 61616 emitting ProviderVersion 5.18.2.",
+      "affected_endpoint": "tcp://0.0.0.0:61616",
+      "expected_evidence": "OpenWire WireFormatInfo banner identifying ActiveMQ 5.18.2.",
+      "remediation": "Upgrade ActiveMQ to 5.18.3+ / 5.17.6+ and restrict OpenWire port 61616 to internal networks.",
+      "cve_refs": ["CVE-2023-46604"]
+    },
+    "VF-SVC-011": {
+      "id": "VF-SVC-011",
+      "name": "Simulated Exposed Apache Solr 8.11.0 Service",
+      "category": "exposed_services",
+      "severity": "Critical",
+      "enabled": true,
+      "description": "Simulates an exposed Apache Solr 8.11.0 admin API on port 8983 exposing Solr/Log4j version metadata.",
+      "affected_endpoint": "http://0.0.0.0:8983/solr/admin/info/system",
+      "expected_evidence": "JSON solr-spec-version: 8.11.0 and -Dlog4j.version=2.14.1 JVM flags.",
+      "remediation": "Restrict Solr admin interfaces from public internet and upgrade Solr/Log4j.",
+      "cve_refs": ["CVE-2021-44228", "CVE-2019-17558"]
+    },
+    "VF-SVC-012": {
+      "id": "VF-SVC-012",
+      "name": "Simulated Exposed Oracle WebLogic 12.2.1.4 Service",
+      "category": "exposed_services",
+      "severity": "Critical",
+      "enabled": true,
+      "description": "Simulates an exposed Oracle WebLogic Server 12.2.1.4.0 listener supporting T3 handshake and HTTP console responses on port 7001.",
+      "affected_endpoint": "tcp://0.0.0.0:7001",
+      "expected_evidence": "HELO:12.2.1.4.0 on T3 handshake and Oracle WebLogic Administration Console HTML.",
+      "remediation": "Apply Oracle Critical Patch Updates, disable T3/IIOP externally, and restrict /console/.",
+      "cve_refs": ["CVE-2020-14882"]
+    },
+    "VF-SVC-013": {
+      "id": "VF-SVC-013",
+      "name": "Simulated Exposed MinIO Bootstrap Service",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed MinIO storage node on port 9000 exposing /minio/bootstrap/v1/verify.",
+      "affected_endpoint": "http://0.0.0.0:9000/minio/bootstrap/v1/verify",
+      "expected_evidence": "Server: MinIO header and synthetic MinioEnv credentials JSON.",
+      "remediation": "Upgrade MinIO past RELEASE.2023-03-20 and block bootstrap endpoints.",
+      "cve_refs": ["CVE-2023-28432"]
+    },
+    "VF-SVC-014": {
+      "id": "VF-SVC-014",
+      "name": "Simulated Unauthenticated Memcached Service",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed Memcached 1.6.9 TCP listener on port 11211 responding to version and stats.",
+      "affected_endpoint": "tcp://0.0.0.0:11211",
+      "expected_evidence": "VERSION 1.6.9 and STAT counters without authentication.",
+      "remediation": "Bind Memcached to localhost/private subnets and block TCP/UDP 11211 publicly.",
+      "cve_refs": []
     }
   }
 }

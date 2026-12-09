@@ -51,9 +51,15 @@ Open the following inbound TCP ports **only to your authorized scanner IP/CIDR**
 | `2525` | Simulated SMTP Banner / VRFY |
 | `5432` | Simulated PostgreSQL Listener |
 | `6379` | Simulated Unauthenticated Redis |
+| `7001` | Simulated Oracle WebLogic (T3 + HTTP) |
 | `8081` | Simulated Legacy Tomcat Manager |
+| `8082` | Simulated Jenkins 2.441 |
+| `8983` | Simulated Apache Solr 8.11.0 |
+| `9000` | Simulated MinIO Bootstrap API |
 | `9090` | Simulated Unauthenticated Prometheus & Debug Metrics |
 | `9200` | Simulated Unauthenticated Elasticsearch API |
+| `11211` | Simulated Unauthenticated Memcached |
+| `61616` | Simulated Apache ActiveMQ OpenWire |
 
 ### AWS EC2 Notes
 - Recommended instance: `t3.small` or `t3.micro` running Ubuntu 24.04 LTS.
@@ -62,7 +68,7 @@ Open the following inbound TCP ports **only to your authorized scanner IP/CIDR**
 
 ### Google Cloud Compute Engine (GCP) Notes
 - Recommended VM: `e2-small` running Ubuntu 24.04 LTS.
-- Create a VPC Firewall Rule targeting network tag `vulnforge-lab` allowing TCP `80,2121,2222,2525,5432,6379,8081,9090,9200` from your authorized scanner CIDR.
+- Create a VPC Firewall Rule targeting network tag `vulnforge-lab` allowing TCP `80,443,2121,2222,2525,5432,6379,7001,8081,8082,8983,9000,9090,9200,11211,61616` from your authorized scanner CIDR.
 
 ## 4. Stopping or Resetting
 

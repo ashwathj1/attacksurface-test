@@ -172,6 +172,35 @@ class VulnForgeLabTests(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertIn("__schema", body)
 
+    def test_kev_pack_http_routes(self) -> None:
+        base = f"http://127.0.0.1:{self.backend_port}"
+        checks = [
+            ("GET", "/setup/setupadministrator.action", None, "Atlassian Confluence"),
+            ("GET", "/${7*7}/", None, "SIMULATED_CVE_2022_26134"),
+            ("POST", "/mgmt/tm/util/bash", {"command": "run"}, "SIMULATED_CVE_2022_1388"),
+            ("GET", "/tmui/login.jsp/..;/tmui/locallb/workspace/fileRead.jsp?fileName=/etc/passwd", None, "vulnforge-sim"),
+            ("POST", "/minio/bootstrap/v1/verify", {}, "MINIO_ROOT_PASSWORD"),
+            ("GET", "/actuator/gateway/routes", None, "SIMULATED_CVE_2022_22947"),
+            ("GET", "/_ignition/health-check", None, "can_execute_commands"),
+            ("GET", "/api/index.php/v1/config/application?public=true", None, "SIMULATED_DEMO_PASSWORD_ONLY"),
+            ("GET", "/wp-content/plugins/wp-file-manager/lib/php/connector.minimal.php", None, "errUnknownCmd"),
+            ("GET", "/+CSCOT+/translation-table?type=mst", None, "INTERNAL_PASSWORD_ENABLED"),
+            ("GET", "/remote/fgt_lang?lang=/../../../..//////////dev/cmdb/sslvpn_websession", None, "SIMULATED_FORTIOS_CVE_2018_13379"),
+            ("POST", "/webui/logoutconfirm.html?logon_hash=1", {}, "0123456789abcdef"),
+            ("GET", "/SetupWizard.aspx/", None, "ConnectWise ScreenConnect"),
+            ("GET", "/app?service=page/SetupCompleted", None, "PaperCut MF"),
+            ("GET", "/ui/vropspluginui/rest/services/uploadova", None, "SIMULATED_CVE_2021_21972"),
+            ("GET", "/console/login/LoginForm.jsp", None, "Oracle WebLogic Server"),
+            ("GET", "/oauth/idp/.well-known/openid-configuration", None, "SIMULATED_CVE_2023_4966"),
+            ("GET", "/cgi-bin/.%2e/%2e%2e/etc/passwd", None, "vulnforge-sim"),
+            ("GET", "/dana-na/auth/url_default/welcome.cgi", None, "vulnforge-sim"),
+            ("GET", "/vpns/cfg/smb.conf", None, "VULNFORGE_SIM"),
+        ]
+        for method, path, payload, expected in checks:
+            st, _, body = _http_request(f"{base}{path}", method=method, body=payload)
+            self.assertEqual(st, 200, f"KEV route {path} returned {st}")
+            self.assertIn(expected, body, f"Missing expected marker in {path}")
+
     def test_medium_and_info_behaviors(self) -> None:
         base = f"http://127.0.0.1:{self.backend_port}"
 
@@ -309,6 +338,66 @@ class VulnForgeLabTests(unittest.TestCase):
                 w.write(b"\x00\x00\x00\x08\x04\xd2\x16\x2f")
                 await w.drain()
                 self.assertEqual(await r.readexactly(1), b"N")
+                w.close()
+
+                # Non-PostgreSQL OpenSLP probe should NOT stall on readexactly(4096)
+                r, w = await asyncio.open_connection("127.0.0.1", ports["VF-SVC-008"])
+                slp_probe = bytes.fromhex(
+                    "0201000047000000000000000002656e000a3132333435363738393000"
+                    "1c736572766963653a564d77617265496e667261737472756374757265000764656661756c7400000000"
+                )
+                w.write(slp_probe)
+                await w.drain()
+                pg_err = await asyncio.wait_for(r.read(), timeout=1.0)
+                self.assertIn(b"PostgreSQL 12.4 SIMULATED", pg_err)
+                w.close()
+
+                # Jenkins 2.441 (CVE-2024-23897)
+                r, w = await asyncio.open_connection("127.0.0.1", ports["VF-SVC-009"])
+                w.write(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                await w.drain()
+                jk_raw = await r.read()
+                self.assertIn(b"X-Jenkins: 2.441", jk_raw)
+                w.close()
+
+                # ActiveMQ OpenWire (CVE-2023-46604)
+                r, w = await asyncio.open_connection("127.0.0.1", ports["VF-SVC-010"])
+                amq_raw = await asyncio.wait_for(r.read(128), timeout=1.0)
+                self.assertIn(b"ActiveMQ", amq_raw)
+                self.assertIn(b"5.18.2", amq_raw)
+                w.close()
+
+                # Apache Solr (CVE-2021-44228 / CVE-2019-17558)
+                r, w = await asyncio.open_connection("127.0.0.1", ports["VF-SVC-011"])
+                w.write(b"GET /solr/admin/info/system HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                await w.drain()
+                solr_raw = await r.read()
+                self.assertIn(b"8.11.0", solr_raw)
+                w.close()
+
+                # WebLogic T3 handshake (CVE-2020-14882)
+                r, w = await asyncio.open_connection("127.0.0.1", ports["VF-SVC-012"])
+                w.write(b"t3 12.2.1.4\nAS:255\nHL:19\n\n")
+                await w.drain()
+                wl_raw = await r.readline()
+                self.assertIn(b"HELO:12.2.1.4.0", wl_raw)
+                w.close()
+
+                # MinIO bootstrap (CVE-2023-28432)
+                r, w = await asyncio.open_connection("127.0.0.1", ports["VF-SVC-013"])
+                w.write(b"POST /minio/bootstrap/v1/verify HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n")
+                await w.drain()
+                minio_raw = await r.read()
+                self.assertIn(b"MINIO_ROOT_PASSWORD", minio_raw)
+                w.close()
+
+                # Memcached
+                r, w = await asyncio.open_connection("127.0.0.1", ports["VF-SVC-014"])
+                w.write(b"version\r\n")
+                await w.drain()
+                self.assertIn(b"VERSION 1.6.9", await r.readline())
+                w.write(b"quit\r\n")
+                await w.drain()
                 w.close()
             finally:
                 for srv in servers:

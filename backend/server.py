@@ -14,6 +14,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse
 
 from backend import fixtures
+from backend.kev_routes import handle_kev_route
 from metadata_db.store import VulnerabilityMetadataStore
 from shared.scenario_config import ScenarioConfig
 
@@ -186,6 +187,11 @@ def make_handler(cfg: ScenarioConfig, meta_client: MetadataClient):
 
         def do_GET(self) -> None:
             cfg.reload()
+            kev_match = handle_kev_route("GET", self.path, self.headers, {}, cfg)
+            if kev_match is not None:
+                status, ctype, extra_hdrs, resp_body = kev_match
+                self._send_text(status, resp_body, content_type=ctype, extra_headers=extra_hdrs)
+                return
             parsed = urlparse(self.path)
             path = parsed.path.rstrip("/") or "/"
             qs = parse_qs(parsed.query)
@@ -562,6 +568,11 @@ def make_handler(cfg: ScenarioConfig, meta_client: MetadataClient):
             cfg.reload()
             path = urlparse(self.path).path.rstrip("/") or "/"
             body = self._read_json_body()
+            kev_match = handle_kev_route("POST", self.path, self.headers, body, cfg)
+            if kev_match is not None:
+                status, ctype, extra_hdrs, resp_body = kev_match
+                self._send_text(status, resp_body, content_type=ctype, extra_headers=extra_hdrs)
+                return
 
             if path == "/api/v1/contact":
                 self._send_json(

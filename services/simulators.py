@@ -165,17 +165,23 @@ async def handle_postgres(reader: asyncio.StreamReader, writer: asyncio.StreamWr
     try:
         for _ in range(3):
             try:
-                header = await asyncio.wait_for(reader.readexactly(8), timeout=10.0)
+                header = await asyncio.wait_for(reader.readexactly(8), timeout=5.0)
             except (asyncio.TimeoutError, asyncio.IncompleteReadError, ConnectionError):
                 break
             length, code = struct.unpack("!II", header)
-            if code == 80877103:
+            if code == 80877103 and length == 8:
                 writer.write(b"N")
                 await writer.drain()
                 continue
-            remaining = max(0, min(length - 8, 4096))
-            if remaining:
-                await asyncio.wait_for(reader.readexactly(remaining), timeout=5.0)
+            # Validate PostgreSQL StartupMessage bounds & v3 protocol (0x00030000)
+            # to reject non-PostgreSQL probes (e.g. OpenSLP) immediately without stalling.
+            if 8 <= length <= 1024 and code == 196608:
+                remaining = length - 8
+                if remaining:
+                    try:
+                        await asyncio.wait_for(reader.readexactly(remaining), timeout=2.0)
+                    except (asyncio.TimeoutError, asyncio.IncompleteReadError, ConnectionError):
+                        break
             msg_fields = (
                 b"SFATAL\x00"
                 b"C28P01\x00"
@@ -195,21 +201,33 @@ async def handle_postgres(reader: asyncio.StreamReader, writer: asyncio.StreamWr
 async def _serve_http_request(
     reader: asyncio.StreamReader,
     writer: asyncio.StreamWriter,
-    responder: Callable[[str], tuple[int, str, dict[str, str], str]],
+    responder: Callable[[str, str], tuple[int, str, dict[str, str], str]],
 ) -> None:
     try:
         req_line = await _read_line(reader, timeout=10.0)
         if not req_line:
             return
         parts = req_line.split(" ")
+        method = parts[0].upper() if parts else "GET"
         path = parts[1] if len(parts) > 1 else "/"
+        content_len = 0
         while True:
             hdr = await _read_line(reader, timeout=5.0)
             if hdr is None or hdr == "":
                 break
-        status, content_type, extra_headers, body = responder(path)
+            if hdr.lower().startswith("content-length:"):
+                try:
+                    content_len = min(int(hdr.split(":", 1)[1].strip()), 65536)
+                except ValueError:
+                    content_len = 0
+        if content_len > 0:
+            try:
+                await asyncio.wait_for(reader.readexactly(content_len), timeout=2.0)
+            except (asyncio.TimeoutError, asyncio.IncompleteReadError, ConnectionError):
+                pass
+        status, content_type, extra_headers, body = responder(method, path)
         body_bytes = body.encode("utf-8")
-        reason = "OK" if status == 200 else "Not Found"
+        reason = "OK" if status == 200 else ("Created" if status == 201 else "Not Found")
         lines = [
             f"HTTP/1.1 {status} {reason}",
             f"Content-Type: {content_type}",
@@ -227,7 +245,7 @@ async def _serve_http_request(
         writer.close()
 
 
-def _tomcat_responder(path: str) -> tuple[int, str, dict[str, str], str]:
+def _tomcat_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
     headers = {
         "Server": "Apache-Coyote/1.1",
         "X-Tomcat-Version": "8.5.32 (SIMULATED)",
@@ -247,7 +265,7 @@ def _tomcat_responder(path: str) -> tuple[int, str, dict[str, str], str]:
     return 404, "text/plain", headers, "404 Not Found (Apache Tomcat/8.5.32 SIMULATED)"
 
 
-def _prometheus_responder(path: str) -> tuple[int, str, dict[str, str], str]:
+def _prometheus_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
     headers = {
         "Server": "Prometheus/2.37.0 (SIMULATED)",
         "X-Simulation-Finding": "VF-SVC-006",
@@ -277,7 +295,7 @@ def _prometheus_responder(path: str) -> tuple[int, str, dict[str, str], str]:
     return 200, "text/plain", headers, "Prometheus Simulator OK (paths: /metrics, /targets, /debug/pprof/)"
 
 
-def _elasticsearch_responder(path: str) -> tuple[int, str, dict[str, str], str]:
+def _elasticsearch_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
     headers = {
         "X-Elastic-Product": "Elasticsearch",
         "X-Simulation-Finding": "VF-SVC-007",
@@ -319,6 +337,143 @@ async def handle_elasticsearch(reader: asyncio.StreamReader, writer: asyncio.Str
     await _serve_http_request(reader, writer, _elasticsearch_responder)
 
 
+def _jenkins_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-009: Simulated Jenkins 2.441 (CVE-2024-23897 KEV)."""
+    headers = {
+        "X-Jenkins": "2.441",
+        "X-Hudson": "1.395",
+        "X-Jenkins-Session": "vf-sim-jenkins",
+        "X-Simulation-Finding": "CVE-2024-23897",
+    }
+    clean = path.split("?")[0]
+    if clean in ("/api/json", "/whoAmI/api/json"):
+        return 200, "application/json", headers, json.dumps({"mode": "NORMAL", "nodeDescription": "VulnForge Jenkins Master (SIMULATED)", "useSecurity": False})
+    html = (
+        "<html><head><title>Dashboard [Jenkins]</title></head>"
+        "<body><h1>Jenkins 2.441 (SIMULATED)</h1>"
+        "<p>CVE-2024-23897 Simulated KEV Indicator</p></body></html>"
+    )
+    return 200, "text/html; charset=utf-8", headers, html
+
+
+def _solr_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-011: Simulated Apache Solr 8.11.0 (CVE-2021-44228 / CVE-2019-17558 KEV)."""
+    headers = {"X-Simulation-Finding": "CVE-2021-44228"}
+    clean = path.split("?")[0]
+    if clean == "/solr/admin/info/system":
+        payload = {
+            "responseHeader": {"status": 0, "QTime": 2},
+            "lucene": {"solr-spec-version": "8.11.0", "lucene-spec-version": "8.11.0"},
+            "jvm": {"version": "11.0.12", "jmx": {"commandLineArgs": ["-Dlog4j.version=2.14.1"]}},
+            "simulated": True,
+        }
+        return 200, "application/json", headers, json.dumps(payload, indent=2)
+    if clean == "/solr/admin/cores":
+        return 200, "application/json", headers, json.dumps({"responseHeader": {"status": 0}, "status": {"vulnforge_core": {"name": "vulnforge_core"}}})
+    return 200, "text/html; charset=utf-8", headers, "<html><head><title>Solr Admin</title></head><body>Apache Solr 8.11.0 (SIMULATED)</body></html>"
+
+
+def _minio_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-013: Simulated MinIO RELEASE.2023-03-20 (CVE-2023-28432 KEV)."""
+    headers = {"Server": "MinIO", "X-Simulation-Finding": "CVE-2023-28432"}
+    clean = path.split("?")[0]
+    if clean == "/minio/bootstrap/v1/verify":
+        return 200, "application/json", headers, json.dumps({
+            "MinioEnv": {
+                "MINIO_ROOT_USER": "SIMULATED_MINIO_ADMIN",
+                "MINIO_ROOT_PASSWORD": "SIMULATED_DEMO_PASSWORD_ONLY",
+            },
+            "simulated": True,
+        })
+    return 200, "text/html; charset=utf-8", headers, "<html><head><title>MinIO Console (SIMULATED)</title></head><body>MinIO RELEASE.2023-03-20 (SIMULATED)</body></html>"
+
+
+async def handle_jenkins(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _jenkins_responder)
+
+
+async def handle_solr(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _solr_responder)
+
+
+async def handle_minio(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _minio_responder)
+
+
+async def handle_activemq(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """VF-SVC-010: Simulated Apache ActiveMQ 5.18.2 OpenWire banner (CVE-2023-46604 KEV)."""
+    try:
+        # Simplified ActiveMQ OpenWire WireFormatInfo signature frame for scanner fingerprinting
+        payload = b"\x01ActiveMQ\x00\x00\x00\x0c\x01\x00\x00\x00\x0fProviderVersion\t\x00\x065.18.2\x00\x0cProviderName\t\x00\x08ActiveMQ"
+        frame = struct.pack("!I", len(payload)) + payload
+        writer.write(frame)
+        await writer.drain()
+        await _read_line(reader, timeout=3.0)
+    except ConnectionError:
+        pass
+    finally:
+        writer.close()
+
+
+async def handle_weblogic(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """VF-SVC-012: Simulated Oracle WebLogic 12.2.1.4.0 T3 + HTTP (CVE-2020-14882 KEV)."""
+    try:
+        first_line = await _read_line(reader, timeout=5.0)
+        if not first_line:
+            return
+        if first_line.startswith("t3 "):
+            writer.write(b"HELO:12.2.1.4.0.false:AS:2048:HL:19:MS:10000000:PU:t3://0.0.0.0:7001:LP:base_domain:\n")
+            await writer.drain()
+            return
+        # Treat as HTTP
+        while True:
+            hdr = await _read_line(reader, timeout=2.0)
+            if hdr is None or hdr == "":
+                break
+        body = (
+            "<html><head><title>Oracle WebLogic Server Administration Console (SIMULATED)</title></head>"
+            "<body><h1>Oracle WebLogic Server 12.2.1.4.0 (SIMULATED)</h1>"
+            "<p>CVE-2020-14882 Simulated KEV Indicator</p></body></html>"
+        ).encode("utf-8")
+        resp = (
+            b"HTTP/1.1 200 OK\r\n"
+            b"Content-Type: text/html; charset=utf-8\r\n"
+            b"X-Oracle-DMS-ECID: sim-weblogic-01\r\n"
+            b"X-Simulation-Finding: CVE-2020-14882\r\n"
+            + f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode("utf-8")
+            + body
+        )
+        writer.write(resp)
+        await writer.drain()
+    except ConnectionError:
+        pass
+    finally:
+        writer.close()
+
+
+async def handle_memcached(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """VF-SVC-014: Simulated unauthenticated Memcached 1.6.9 listener."""
+    try:
+        for _ in range(10):
+            line = await _read_line(reader, timeout=10.0)
+            if line is None:
+                break
+            cmd = line.lower().strip()
+            if cmd == "version":
+                writer.write(b"VERSION 1.6.9\r\n")
+            elif cmd.startswith("stats"):
+                writer.write(b"STAT pid 101\r\nSTAT version 1.6.9\r\nSTAT curr_items 4\r\nEND\r\n")
+            elif cmd == "quit":
+                break
+            else:
+                writer.write(b"ERROR\r\n")
+            await writer.drain()
+    except ConnectionError:
+        pass
+    finally:
+        writer.close()
+
+
 SERVICE_REGISTRY: list[tuple[str, str, int, Callable[[asyncio.StreamReader, asyncio.StreamWriter], Coroutine[Any, Any, None]]]] = [
     ("VF-SVC-001", "SVC_SSH_PORT", 2222, handle_ssh),
     ("VF-SVC-002", "SVC_FTP_PORT", 2121, handle_ftp),
@@ -328,4 +483,10 @@ SERVICE_REGISTRY: list[tuple[str, str, int, Callable[[asyncio.StreamReader, asyn
     ("VF-SVC-006", "SVC_PROMETHEUS_PORT", 9090, handle_prometheus),
     ("VF-SVC-007", "SVC_ELASTICSEARCH_PORT", 9200, handle_elasticsearch),
     ("VF-SVC-008", "SVC_POSTGRES_PORT", 5432, handle_postgres),
+    ("VF-SVC-009", "SVC_JENKINS_PORT", 8082, handle_jenkins),
+    ("VF-SVC-010", "SVC_ACTIVEMQ_PORT", 61616, handle_activemq),
+    ("VF-SVC-011", "SVC_SOLR_PORT", 8983, handle_solr),
+    ("VF-SVC-012", "SVC_WEBLOGIC_PORT", 7001, handle_weblogic),
+    ("VF-SVC-013", "SVC_MINIO_PORT", 9000, handle_minio),
+    ("VF-SVC-014", "SVC_MEMCACHED_PORT", 11211, handle_memcached),
 ]

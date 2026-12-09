@@ -27,7 +27,7 @@ Once running:
 | `frontend` | Corporate web portal (*VulnForge Security Lab*) & legacy UI | `3000` (internal) |
 | `backend` | REST API, health check, safe vulnerability scenario handlers | `8000` (internal) |
 | `metadata-db` | SQLite-backed CVE, CWE, and CISA KEV metadata service | `8001` (internal) |
-| `network-services` | Safe TCP/HTTP protocol & banner simulators | `2121, 2222, 2525, 5432, 6379, 8081, 9090, 9200` |
+| `network-services` | Safe TCP/HTTP protocol & banner simulators | `2121, 2222, 2525, 5432, 6379, 7001, 8081, 8082, 8983, 9000, 9090, 9200, 11211, 61616` |
 
 ## Configuration (`config/scenarios.json`)
 
