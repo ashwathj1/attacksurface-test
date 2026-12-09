@@ -1,0 +1,3 @@
+VulnForge Release Manifest v2.4.1-rc3 (VF-MED-006)
+Build SHA: a9f4c2d81e7b
+Artifacts: vulnforge-portal-2.4.1-rc3.tar.gz.txt (SIMULATED PLACEHOLDER)

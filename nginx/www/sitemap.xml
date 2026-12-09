@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>/</loc></url>
+  <url><loc>/about</loc></url>
+  <url><loc>/contact</loc></url>
+  <url><loc>/catalog</loc></url>
+  <url><loc>/search</loc></url>
+  <url><loc>/portal</loc></url>
+  <url><loc>/portal/upload</loc></url>
+  <url><loc>/login</loc></url>
+  <url><loc>/api-docs</loc></url>
+  <url><loc>/developer</loc></url>
+  <url><loc>/docs/architecture</loc></url>
+  <url><loc>/legacy/</loc></url>
+</urlset>

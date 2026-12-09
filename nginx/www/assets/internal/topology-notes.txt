@@ -1,0 +1,3 @@
+VulnForge Internal Asset Manifest (SIMULATED)
+Cluster: vf-prod-us-east-1
+Topology Notes: Ingress -> Frontend (3000) / Backend (8000) -> Metadata DB (8001)

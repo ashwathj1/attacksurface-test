@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Architecture Overview | VulnForge Security Lab</title></head>
+<body style="font-family:sans-serif;max-width:860px;margin:2rem auto;line-height:1.6;">
+  <h1>VulnForge Platform Architecture (Public Documentation)</h1>
+  <p>Simulated documentation asset (VF-INFO-004).</p>
+  <ul>
+    <li><strong>Edge Ingress:</strong> Nginx Reverse Proxy (port 80)</li>
+    <li><strong>Web Portal:</strong> Frontend Container (port 3000)</li>
+    <li><strong>Core Telemetry API:</strong> Backend API Service (port 8000)</li>
+    <li><strong>Metadata Store:</strong> Vulnerability Metadata DB (port 8001)</li>
+    <li><strong>Auxiliary Services:</strong> Exposed TCP/HTTP simulators on ports 2121, 2222, 2525, 5432, 6379, 8081, 9090, 9200</li>
+  </ul>
+</body>
+</html>

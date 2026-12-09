@@ -1,0 +1,8 @@
+{
+  "simulated": true,
+  "scenario_id": "VF-CRIT-003",
+  "service": "vulnforge-portal",
+  "internal_webhook_secret": "SIMULATED_WEBHOOK_SECRET_ONLY",
+  "redis_uri": "redis://10.24.0.18:6379/0",
+  "notice": "Synthetic backup configuration artifact for ASM testing."
+}

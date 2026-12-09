@@ -1,0 +1,4 @@
+-- VulnForge Security Lab SIMULATED Backup Manifest (VF-HIGH-003)
+-- Contains synthetic metadata only; no real database dump is stored here.
+CREATE TABLE simulated_notice (note TEXT);
+INSERT INTO simulated_notice VALUES ('SIMULATED BACKUP PLACEHOLDER');

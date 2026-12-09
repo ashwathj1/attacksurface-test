@@ -1,0 +1,10 @@
+# SIMULATED DATABASE CONFIGURATION (VF-CRIT-003)
+# Non-functional synthetic values for authorized scanner detection.
+production:
+  adapter: postgresql
+  encoding: unicode
+  database: vulnforge_prod_sim
+  host: pg-shard-02.vf-prod.internal
+  port: 5432
+  username: vf_sim_admin
+  password: SIMULATED_DEMO_PASSWORD_ONLY

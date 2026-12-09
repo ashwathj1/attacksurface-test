@@ -1,0 +1,12 @@
+# VulnForge Security Lab - SIMULATED ENVIRONMENT FILE
+# WARNING: All values below are synthetic placeholders for authorized ASM/OASM testing only.
+APP_NAME=VulnForge_Security_Lab_SIMULATED
+APP_ENV=production-sim
+SIMULATED_FINDING=VF-CRIT-003
+DB_HOST=pg-shard-02.vf-prod.internal
+DB_PORT=5432
+DB_USER=vf_sim_user
+DB_PASS=SIMULATED_DEMO_DB_PASSWORD_ONLY
+JWT_SECRET=SIMULATED_DEMO_JWT_SECRET_NOT_VALID
+AWS_ACCESS_KEY_ID=AKIASIMULATEDDEMO0001
+AWS_SECRET_ACCESS_KEY=simulatedDemoSecretKeyDoNotUse0000000000

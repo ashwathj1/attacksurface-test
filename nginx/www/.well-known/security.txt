@@ -1,0 +1,5 @@
+Contact: mailto:security@vulnforge.internal
+Policy: https://vulnforge.internal/security-policy
+Preferred-Languages: en
+Canonical: /.well-known/security.txt
+# VulnForge Security Lab - Authorized External Security Testing Target

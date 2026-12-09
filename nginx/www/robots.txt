@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /admin
+Disallow: /admin/console
+Disallow: /backups/
+Disallow: /uploads/
+Disallow: /actuator/
+Disallow: /.git/
+Disallow: /.env
+Disallow: /api/v1/internal/
+Disallow: /legacy/
+Sitemap: /sitemap.xml
