@@ -195,6 +195,10 @@ class VulnForgeLabTests(unittest.TestCase):
             ("GET", "/cgi-bin/.%2e/%2e%2e/etc/passwd", None, "vulnforge-sim"),
             ("GET", "/dana-na/auth/url_default/welcome.cgi", None, "vulnforge-sim"),
             ("GET", "/vpns/cfg/smb.conf", None, "VULNFORGE_SIM"),
+            ("GET", "/global-protect/login.esp", None, "SIMULATED_CVE_2024_3400"),
+            ("GET", "/owa/auth/logon.aspx", None, "SIMULATED_CVE_2021_26855"),
+            ("GET", "/api/v2/cmdb/system/admin", None, "SIMULATED_CVE_2022_40684"),
+            ("GET", "/api/v1/system/system-information", None, "SIMULATED_CVE_2024_21887"),
         ]
         for method, path, payload, expected in checks:
             st, _, body = _http_request(f"{base}{path}", method=method, body=payload)

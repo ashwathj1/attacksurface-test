@@ -294,4 +294,40 @@ def handle_kev_route(
             "[global]\n\tworkgroup = VULNFORGE_SIM\n\tencrypt passwords = yes\n",
         )
 
+    # CVE-2024-3400: Palo Alto PAN-OS GlobalProtect
+    if path == "/global-protect/login.esp":
+        return (
+            200,
+            "text/html; charset=utf-8",
+            {"Set-Cookie": "SESSID=sim_panos_001; Path=/", "X-Simulation-Finding": "CVE-2024-3400"},
+            "<html><head><title>GlobalProtect Portal</title></head><body>GlobalProtect Login (SIMULATED_CVE_2024_3400)</body></html>",
+        )
+
+    # CVE-2021-26855: Microsoft Exchange ProxyLogon
+    if path in ("/owa/auth/logon.aspx", "/ecp/DDI/DDIService.svc/GetObject"):
+        return (
+            200,
+            "text/html; charset=utf-8",
+            {"X-FEServer": "EXCH-SIM-01", "X-CalculatedBETarget": "exch-sim-01.vulnforge.internal", "X-Simulation-Finding": "CVE-2021-26855"},
+            "<html><head><title>Outlook Web App (SIMULATED)</title></head><body>Exchange Server (SIMULATED_CVE_2021_26855)</body></html>",
+        )
+
+    # CVE-2022-40684: Fortinet FortiOS Auth Bypass
+    if path == "/api/v2/cmdb/system/admin":
+        return (
+            200,
+            "application/json",
+            {"X-Simulation-Finding": "CVE-2022-40684"},
+            json.dumps({"http_method": "GET", "status": "success", "results": [{"name": "admin", "accprofile": "super_admin (SIMULATED_CVE_2022_40684)"}]}),
+        )
+
+    # CVE-2024-21887 / CVE-2023-46805: Ivanti Connect Secure
+    if path == "/api/v1/system/system-information":
+        return (
+            200,
+            "application/json",
+            {"X-Simulation-Finding": "CVE-2024-21887"},
+            json.dumps({"software_version": "22.4R2.1 (SIMULATED_CVE_2024_21887)", "platform": "Ivanti Connect Secure"}),
+        )
+
     return None

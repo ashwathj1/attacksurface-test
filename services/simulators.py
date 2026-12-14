@@ -474,6 +474,154 @@ async def handle_memcached(reader: asyncio.StreamReader, writer: asyncio.StreamW
         writer.close()
 
 
+def _docker_api_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-015: Simulated unauthenticated Docker Remote API (port 2375)."""
+    headers = {"Server": "Docker/20.10.12 (linux)", "Api-Version": "1.41", "X-Simulation-Finding": "VF-SVC-015"}
+    clean = path.split("?")[0]
+    if clean in ("/version", "/v1.41/version"):
+        return 200, "application/json", headers, json.dumps({"Version": "20.10.12", "ApiVersion": "1.41", "Os": "linux", "Arch": "amd64", "Simulated": True})
+    if clean in ("/containers/json", "/v1.41/containers/json"):
+        return 200, "application/json", headers, json.dumps([{"Id": "sim001", "Names": ["/vulnforge-api-sim"], "Image": "vulnforge/api:2.4.1", "State": "running"}])
+    return 200, "application/json", headers, json.dumps({"Name": "vf-docker-node-01", "ContainersRunning": 5, "Simulated": True})
+
+
+def _registry_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-016: Simulated unauthenticated Docker Registry v2 (port 5000)."""
+    headers = {"Docker-Distribution-Api-Version": "registry/2.0", "X-Simulation-Finding": "VF-SVC-016"}
+    clean = path.split("?")[0]
+    if clean == "/v2/_catalog":
+        return 200, "application/json", headers, json.dumps({"repositories": ["vulnforge/core-api", "vulnforge/internal-auth", "vulnforge/billing-worker"]})
+    return 200, "application/json", headers, json.dumps({})
+
+
+def _kibana_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-017: Simulated unauthenticated Kibana 7.10.2 (port 5601)."""
+    headers = {"kbn-name": "kibana", "kbn-version": "7.10.2", "X-Simulation-Finding": "VF-SVC-017"}
+    clean = path.split("?")[0]
+    if clean == "/api/status":
+        return 200, "application/json", headers, json.dumps({"name": "vf-kibana-sim", "version": {"number": "7.10.2"}, "status": {"overall": {"state": "green"}}})
+    return 200, "text/html; charset=utf-8", headers, "<html><head><title>Kibana</title></head><body>Kibana 7.10.2 (SIMULATED)</body></html>"
+
+
+def _yarn_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-018: Simulated unauthenticated Apache Hadoop YARN ResourceManager (port 8088)."""
+    headers = {"X-Simulation-Finding": "VF-SVC-018"}
+    clean = path.split("?")[0]
+    if clean == "/ws/v1/cluster/info":
+        return 200, "application/json", headers, json.dumps({"clusterInfo": {"id": 1700000000000, "state": "STARTED", "hadoopVersion": "3.3.4", "simulated": True}})
+    return 200, "text/html; charset=utf-8", headers, "<html><head><title>All Applications - Hadoop YARN</title></head><body>Hadoop YARN ResourceManager (SIMULATED)</body></html>"
+
+
+def _nacos_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-019: Simulated Alibaba Nacos 2.2.0 Auth Bypass (port 8848)."""
+    headers = {"X-Simulation-Finding": "VF-SVC-019"}
+    clean = path.split("?")[0]
+    if clean.startswith("/nacos/v1/auth/users"):
+        return 200, "application/json", headers, json.dumps({"pageItems": [{"username": "nacos", "password": "SIMULATED_HASH_ONLY"}], "totalCount": 1})
+    return 200, "text/html; charset=utf-8", headers, "<html><head><title>Nacos</title></head><body>Nacos 2.2.0 (SIMULATED)</body></html>"
+
+
+def _supervisord_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-020: Simulated unauthenticated SupervisorD Web UI (port 9001)."""
+    headers = {"Server": "Medusa/1.12", "X-Simulation-Finding": "VF-SVC-020"}
+    return 200, "text/html; charset=utf-8", headers, "<html><head><title>Supervisor Status</title></head><body><h1>Supervisor Status (SIMULATED)</h1></body></html>"
+
+
+def _rabbitmq_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-021: Simulated RabbitMQ Management UI 3.9.13 (port 15672)."""
+    headers = {"X-Simulation-Finding": "VF-SVC-021"}
+    clean = path.split("?")[0]
+    if clean == "/api/overview":
+        return 200, "application/json", headers, json.dumps({"management_version": "3.9.13", "rabbitmq_version": "3.9.13", "cluster_name": "rabbit@vf-sim", "simulated": True})
+    return 200, "text/html; charset=utf-8", headers, "<html><head><title>RabbitMQ Management</title></head><body>RabbitMQ 3.9.13 (SIMULATED)</body></html>"
+
+
+def _glassfish_responder(method: str, path: str) -> tuple[int, str, dict[str, str], str]:
+    """VF-SVC-022: Simulated GlassFish Server 4.1 Admin Console (port 4848)."""
+    headers = {"Server": "GlassFish Server Open Source Edition  4.1", "X-Simulation-Finding": "VF-SVC-022"}
+    return 200, "text/html; charset=utf-8", headers, "<html><head><title>GlassFish Server Open Source Edition 4.1</title></head><body>GlassFish Admin Console (SIMULATED)</body></html>"
+
+
+async def handle_docker_api(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _docker_api_responder)
+
+
+async def handle_registry(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _registry_responder)
+
+
+async def handle_kibana(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _kibana_responder)
+
+
+async def handle_yarn(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _yarn_responder)
+
+
+async def handle_nacos(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _nacos_responder)
+
+
+async def handle_supervisord(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _supervisord_responder)
+
+
+async def handle_rabbitmq(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _rabbitmq_responder)
+
+
+async def handle_glassfish(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    await _serve_http_request(reader, writer, _glassfish_responder)
+
+
+async def handle_mysql(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """VF-SVC-023: Simulated MySQL 5.7.38 initial handshake banner (port 3306)."""
+    try:
+        # MySQL Protocol v10 Initial Handshake Packet
+        version = b"5.7.38-SIMULATED\x00"
+        thread_id = struct.pack("<I", 101)
+        salt1 = b"12345678\x00"
+        caps_low = struct.pack("<H", 0xF7FF)
+        charset = b"\x21"
+        status = struct.pack("<H", 0x0002)
+        caps_high = struct.pack("<H", 0x81FF)
+        auth_len = b"\x15"
+        reserved = b"\x00" * 10
+        salt2 = b"123456789012\x00"
+        plugin = b"mysql_native_password\x00"
+        payload = b"\x0a" + version + thread_id + salt1 + caps_low + charset + status + caps_high + auth_len + reserved + salt2 + plugin
+        pkt = struct.pack("<I", len(payload))[:3] + b"\x00" + payload
+        writer.write(pkt)
+        await writer.drain()
+        await _read_line(reader, timeout=3.0)
+    except ConnectionError:
+        pass
+    finally:
+        writer.close()
+
+
+async def handle_mongodb(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """VF-SVC-024: Simulated MongoDB 4.4.6 wire-protocol listener (port 27017)."""
+    try:
+        await asyncio.wait_for(reader.read(512), timeout=3.0)
+    except (asyncio.TimeoutError, ConnectionError):
+        pass
+    finally:
+        writer.close()
+
+
+async def handle_telnet(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    """VF-SVC-025: Simulated Telnet banner listener (port 2323)."""
+    try:
+        writer.write(b"\r\nVulnForge Legacy Telnetd (SIMULATED)\r\nlogin: ")
+        await writer.drain()
+        await _read_line(reader, timeout=5.0)
+    except ConnectionError:
+        pass
+    finally:
+        writer.close()
+
+
 SERVICE_REGISTRY: list[tuple[str, str, int, Callable[[asyncio.StreamReader, asyncio.StreamWriter], Coroutine[Any, Any, None]]]] = [
     ("VF-SVC-001", "SVC_SSH_PORT", 2222, handle_ssh),
     ("VF-SVC-002", "SVC_FTP_PORT", 2121, handle_ftp),
@@ -489,4 +637,15 @@ SERVICE_REGISTRY: list[tuple[str, str, int, Callable[[asyncio.StreamReader, asyn
     ("VF-SVC-012", "SVC_WEBLOGIC_PORT", 7001, handle_weblogic),
     ("VF-SVC-013", "SVC_MINIO_PORT", 9000, handle_minio),
     ("VF-SVC-014", "SVC_MEMCACHED_PORT", 11211, handle_memcached),
+    ("VF-SVC-015", "SVC_DOCKER_API_PORT", 2375, handle_docker_api),
+    ("VF-SVC-016", "SVC_REGISTRY_PORT", 5000, handle_registry),
+    ("VF-SVC-017", "SVC_KIBANA_PORT", 5601, handle_kibana),
+    ("VF-SVC-018", "SVC_YARN_PORT", 8088, handle_yarn),
+    ("VF-SVC-019", "SVC_NACOS_PORT", 8848, handle_nacos),
+    ("VF-SVC-020", "SVC_SUPERVISORD_PORT", 9001, handle_supervisord),
+    ("VF-SVC-021", "SVC_RABBITMQ_PORT", 15672, handle_rabbitmq),
+    ("VF-SVC-022", "SVC_GLASSFISH_PORT", 4848, handle_glassfish),
+    ("VF-SVC-023", "SVC_MYSQL_PORT", 3306, handle_mysql),
+    ("VF-SVC-024", "SVC_MONGODB_PORT", 27017, handle_mongodb),
+    ("VF-SVC-025", "SVC_TELNET_PORT", 2323, handle_telnet),
 ]

@@ -544,6 +544,138 @@
       "expected_evidence": "VERSION 1.6.9 and STAT counters without authentication.",
       "remediation": "Bind Memcached to localhost/private subnets and block TCP/UDP 11211 publicly.",
       "cve_refs": []
+    },
+    "VF-SVC-015": {
+      "id": "VF-SVC-015",
+      "name": "Simulated Unauthenticated Docker Remote API",
+      "category": "exposed_services",
+      "severity": "Critical",
+      "enabled": true,
+      "description": "Simulates an exposed unauthenticated Docker Engine API on port 2375.",
+      "affected_endpoint": "http://0.0.0.0:2375/version",
+      "expected_evidence": "HTTP 200 JSON Docker/20.10.12 version and container list.",
+      "remediation": "Disable unauthenticated TCP 2375 and require mutual TLS on 2376.",
+      "cve_refs": []
+    },
+    "VF-SVC-016": {
+      "id": "VF-SVC-016",
+      "name": "Simulated Unauthenticated Docker Registry v2",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed Docker Registry v2 catalog on port 5000.",
+      "affected_endpoint": "http://0.0.0.0:5000/v2/_catalog",
+      "expected_evidence": "Docker-Distribution-Api-Version: registry/2.0 and synthetic repository list.",
+      "remediation": "Enable registry authentication and restrict access to CI/CD networks.",
+      "cve_refs": []
+    },
+    "VF-SVC-017": {
+      "id": "VF-SVC-017",
+      "name": "Simulated Unauthenticated Kibana 7.10.2",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed Kibana dashboard on port 5601.",
+      "affected_endpoint": "http://0.0.0.0:5601/api/status",
+      "expected_evidence": "kbn-name: kibana and kbn-version: 7.10.2 headers.",
+      "remediation": "Enable X-Pack security/SSO and restrict port 5601.",
+      "cve_refs": []
+    },
+    "VF-SVC-018": {
+      "id": "VF-SVC-018",
+      "name": "Simulated Unauthenticated Hadoop YARN ResourceManager",
+      "category": "exposed_services",
+      "severity": "Critical",
+      "enabled": true,
+      "description": "Simulates an exposed Hadoop YARN ResourceManager API on port 8088.",
+      "affected_endpoint": "http://0.0.0.0:8088/ws/v1/cluster/info",
+      "expected_evidence": "HTTP 200 YARN clusterInfo JSON.",
+      "remediation": "Enable Kerberos authentication and firewall port 8088.",
+      "cve_refs": []
+    },
+    "VF-SVC-019": {
+      "id": "VF-SVC-019",
+      "name": "Simulated Alibaba Nacos 2.2.0 Auth Bypass",
+      "category": "exposed_services",
+      "severity": "Critical",
+      "enabled": true,
+      "description": "Simulates an exposed Nacos console on port 8848.",
+      "affected_endpoint": "http://0.0.0.0:8848/nacos/v1/auth/users",
+      "expected_evidence": "Unauthenticated synthetic user list JSON.",
+      "remediation": "Enable Nacos authentication and upgrade.",
+      "cve_refs": []
+    },
+    "VF-SVC-020": {
+      "id": "VF-SVC-020",
+      "name": "Simulated Unauthenticated SupervisorD Web UI",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed SupervisorD HTTP control panel on port 9001.",
+      "affected_endpoint": "http://0.0.0.0:9001/",
+      "expected_evidence": "HTTP 200 Supervisor Status HTML.",
+      "remediation": "Bind SupervisorD inet_http_server to localhost only.",
+      "cve_refs": []
+    },
+    "VF-SVC-021": {
+      "id": "VF-SVC-021",
+      "name": "Simulated RabbitMQ Management UI",
+      "category": "exposed_services",
+      "severity": "Medium",
+      "enabled": true,
+      "description": "Simulates an exposed RabbitMQ 3.9.13 management console on port 15672.",
+      "affected_endpoint": "http://0.0.0.0:15672/api/overview",
+      "expected_evidence": "HTTP 200 RabbitMQ overview JSON.",
+      "remediation": "Restrict port 15672 to internal networks.",
+      "cve_refs": []
+    },
+    "VF-SVC-022": {
+      "id": "VF-SVC-022",
+      "name": "Simulated GlassFish 4.1 Admin Console",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed GlassFish 4.1 admin console on port 4848.",
+      "affected_endpoint": "http://0.0.0.0:4848/",
+      "expected_evidence": "Server: GlassFish Server Open Source Edition  4.1.",
+      "remediation": "Restrict port 4848 and upgrade GlassFish.",
+      "cve_refs": []
+    },
+    "VF-SVC-023": {
+      "id": "VF-SVC-023",
+      "name": "Simulated Exposed MySQL 5.7.38 Listener",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed MySQL 5.7.38 handshake listener on port 3306.",
+      "affected_endpoint": "tcp://0.0.0.0:3306",
+      "expected_evidence": "MySQL v10 initial handshake containing 5.7.38-SIMULATED.",
+      "remediation": "Move MySQL to private subnets and block public port 3306.",
+      "cve_refs": []
+    },
+    "VF-SVC-024": {
+      "id": "VF-SVC-024",
+      "name": "Simulated Exposed MongoDB Listener",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed MongoDB TCP listener on port 27017.",
+      "affected_endpoint": "tcp://0.0.0.0:27017",
+      "expected_evidence": "Open TCP 27017 listener.",
+      "remediation": "Bind MongoDB to private interfaces with SCRAM-SHA-256 auth.",
+      "cve_refs": []
+    },
+    "VF-SVC-025": {
+      "id": "VF-SVC-025",
+      "name": "Simulated Exposed Telnet Banner Listener",
+      "category": "exposed_services",
+      "severity": "High",
+      "enabled": true,
+      "description": "Simulates an exposed plaintext Telnet banner on port 2323.",
+      "affected_endpoint": "tcp://0.0.0.0:2323",
+      "expected_evidence": "VulnForge Legacy Telnetd (SIMULATED) login banner.",
+      "remediation": "Disable Telnet and use SSH.",
+      "cve_refs": []
     }
   }
 }
